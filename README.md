@@ -1,7 +1,7 @@
 # Agentic AI for Intent Validation in Intent-Based Networks Using Decision Models
 
 Code, data and results for the paper *Agentic AI for Intent Validation in Intent-Based Networks (IBNs) Using
-Decision Models* (Joseph Kwabena Fosu Okyere, Advanced Edge Computing final project, University of Calgary, 2026).
+Decision Models* 
 
 An operator writes an intent in plain text, such as *"Increase the eMBB downlink throughput by 20%"*. Before the
 intent reaches the network, the agent checks it and returns **Accept**, **Reject** or **Clarify** with a JSON
