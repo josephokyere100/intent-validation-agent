@@ -1,0 +1,55 @@
+# Jeff's questions about an intent, and the two confidence thresholds (schema version 1.0, frozen on 15 Nov 2026).
+#
+# An intent has four fields: slice, metric (kpi), direction (action) and percentage change. Rule-based code reads
+# the percentage, any named slice and any unit (intent_extractor.py). Jeff always answers the direction question,
+# and answers the slice and metric questions only when the text does not state them. Each question is asked twice,
+# with the options in opposite orders, and the two answers are averaged.
+#
+# How the wording was chosen (label tuning on the 211 development intents):
+#   - "improve latency" was read as an increase, so latency intents get their own direction question, which says
+#     that improving latency means fewer ms.
+#   - implied slices ("robot control" -> URLLC) were often answered "not stated", so the slice question now asks
+#     which slice serves the users, devices or service mentioned.
+#   - intents with no slice at all often got one guessed, so a yes/no clue question is asked first.
+#
+# How the thresholds were set (on the 211 calibration intents, which were not used for the wording). Rule: no
+# confident wrong answers, then the fewest unnecessary questions.
+#   min_confidence 0.5: no wrong direction or slice above it (at 0.4 one wrong direction was kept, at 0.3 five).
+#   slice_clue_threshold 0.3: all 83 implied slices kept and 12 of 13 intents with no slice caught.
+schema_version: "1.0"
+min_confidence: 0.5           # below this, Jeff's answer is uncertain and the operator is asked
+slice_clue_threshold: 0.3     # below this probability of "yes" to the clue question, the slice is not stated
+
+fields:
+
+  action:                     # the direction of the change
+    question: "Does the request ask for more or for less?"
+    options:
+      raise: "More: raise, increase, boost, add, improve"
+      lower: "Less: lower, reduce, cut, decrease"
+      not_stated: "Neither: it only says change, modify, adjust or set, without saying more or less"
+    latency_question: "Should the measured number go up or down? Note: improving latency means fewer ms."
+    latency_options:
+      raise: "The number should become bigger (more ms of delay)"
+      lower: "The number should become smaller (fewer ms of delay)"
+      not_stated: "It only says change, modify or adjust, without saying up or down"
+
+  slice:
+    clue_question: "Does the request say or hint which users, devices, service or slice it is for?"
+    clue_yes: "Yes: it names a slice, or mentions users, devices or a service (phones, video, robots, factories, vehicles, sensors, meters, IoT)"
+    clue_no: "No: it only names a metric such as download speed, latency or connections, with no users, devices or service"
+    question: "Which network slice serves the users, devices or service in this request?"
+    options:
+      embb: "eMBB: phone or smartphone users, video streaming, web browsing, mobile broadband"
+      urllc: "URLLC: robots, factory or industrial control, autonomous vehicles, remote surgery, critical control"
+      mmtc: "mMTC: IoT, smart meters, sensors, trackers, many small devices"
+      not_stated: "No users, devices, service or slice are mentioned at all"
+
+  kpi:                        # the metric; asked only when no unit or metric word names it
+    question: "Which performance indicator does the request concern?"
+    options:
+      dl_throughput: "Downlink throughput or data rate"
+      ul_throughput: "Uplink throughput or data rate"
+      latency: "Delay or latency"
+      active_ues: "Number of connected users or devices (connection count, user count, connections)"
+      not_stated: "No performance indicator is stated"

@@ -1,0 +1,91 @@
+{
+ "name": "Toy RAN for the course project",
+ "version": "0.5",
+ "note": "Toy RAN. Intents apply network-wide to one slice, come from the operator and have no time window.",
+ "subnetwork": "SubNetwork_1",
+ "slices": {
+  "embb": {
+   "label": "eMBB",
+   "sst": 1,
+   "default_5qi": 9
+  },
+  "urllc": {
+   "label": "URLLC",
+   "sst": 2,
+   "default_5qi": 82
+  },
+  "mmtc": {
+   "label": "mMTC",
+   "sst": 3,
+   "default_5qi": 9
+  }
+ },
+ "state": {
+  "note": "Current network-wide value per slice. Throughput and latency are averages per user, as the TS 28.312 target names mean (AveDLRANUEThpt, AveULRANUEThpt); active_ues is a count. Used for 'by 20%', '500 more' and for direction checks.",
+  "embb": {
+   "dl_throughput": 25.0,
+   "ul_throughput": 8.0,
+   "latency": 30.0,
+   "active_ues": 120
+  },
+  "urllc": {
+   "dl_throughput": 5.0,
+   "ul_throughput": 2.0,
+   "latency": 8.0,
+   "active_ues": 20
+  },
+  "mmtc": {
+   "dl_throughput": 0.05,
+   "ul_throughput": 0.02,
+   "latency": 200.0,
+   "active_ues": 1500
+  }
+ },
+ "units": {
+  "dl_throughput": "Mbps",
+  "ul_throughput": "Mbps",
+  "latency": "ms",
+  "active_ues": "UEs"
+ },
+ "bounds": {
+  "dl_throughput": [
+   0,
+   10000
+  ],
+  "ul_throughput": [
+   0,
+   10000
+  ],
+  "latency": [
+   1,
+   1000
+  ],
+  "active_ues": [
+   0,
+   100000
+  ]
+ },
+ "observation_period_s": 60,
+ "capacity": {
+  "note": "Network-wide capacity per slice. Throughput targets are averages per user, so the demand is target x active users. Latency targets cannot be tighter than latency_floor_ms. Device targets cannot exceed max_ues.",
+  "embb": {
+   "dl_mbps": 4800,
+   "ul_mbps": 2400,
+   "latency_floor_ms": 15,
+   "max_ues": 300
+  },
+  "urllc": {
+   "dl_mbps": 200,
+   "ul_mbps": 100,
+   "latency_floor_ms": 4,
+   "max_ues": 50
+  },
+  "mmtc": {
+   "dl_mbps": 120,
+   "ul_mbps": 54,
+   "latency_floor_ms": 50,
+   "max_ues": 2500
+  }
+ },
+ "changes_v0.5": "URLLC latency 12 -> 8 ms so the slice is within the 10 ms packet delay budget of its 5QI (82). mMTC per-device throughput scaled to IoT rates (50 kbps DL, 20 kbps UL) with slice capacity 120 / 54 Mbps."
+}
