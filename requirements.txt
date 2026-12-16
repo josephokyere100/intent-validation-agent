@@ -1,0 +1,13 @@
+# Rule-based parts, tables and figures (no GPU needed)
+langgraph
+pyyaml
+pandas
+matplotlib
+
+# Jeff, for notebook 2 (GPU): the versions used for the paper
+# jeff-sdk==1.4.0
+# jeff-runtime[cuda]==1.4.0
+
+# LLM agent, for notebook 3 (GPU)
+# torch
+# transformers
