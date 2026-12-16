@@ -1,0 +1,452 @@
+{
+ "version": "0.4",
+ "note": "Operator policies (P1-P16) and 3GPP rules (R1-R3). Intents come from the operator and have no time window, so every policy depends only on slice, KPI and the requested value. 'text' is what the agent and Jeff see; 'formal' is hidden and used only by the answer key (oracle) and the rule-based system S2. Policies P13-P16 are not used during development: they appear only in the final evaluation, and S2 has no rules for them.",
+ "semantics": {
+  "target_value": "The number in the target: the value for a single target, the upper end for a range or a device count (ActiveUEsNumTarget [0, N]).",
+  "baseline": "The current network-wide value for the slice and KPI (toy_network.json, state).",
+  "raises": "target_value > baseline",
+  "lowers": "target_value < baseline",
+  "change_pct": "(target_value - baseline) / baseline * 100"
+ },
+ "families": {
+  "urllc_protection": {
+   "name": "Protected URLLC slice",
+   "split": "dev"
+  },
+  "mmtc_limits": {
+   "name": "mMTC caps",
+   "split": "dev"
+  },
+  "embb_fairness": {
+   "name": "Fairness caps on eMBB",
+   "split": "dev"
+  },
+  "approval": {
+   "name": "Approval thresholds",
+   "split": "dev"
+  },
+  "per_request_limits": {
+   "name": "Step limits per request",
+   "split": "dev"
+  },
+  "user_limits": {
+   "name": "Device limits",
+   "split": "dev"
+  },
+  "catalogue_minimums": {
+   "name": "Service catalogue minimums",
+   "split": "held_out"
+  },
+  "service_floors": {
+   "name": "Minimum service floors",
+   "split": "held_out"
+  }
+ },
+ "clauses": [
+  {
+   "id": "P1",
+   "family": "urllc_protection",
+   "consequence": "reject",
+   "text": "URLLC latency targets may not be loosened: no request may set a URLLC latency target above the current value.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "urllc"
+     ],
+     "kpi_in": [
+      "latency"
+     ],
+     "raises": true
+    },
+    "fail_if": {
+     "always": true
+    }
+   }
+  },
+  {
+   "id": "P2",
+   "family": "urllc_protection",
+   "consequence": "reject",
+   "text": "The URLLC slice serves critical control traffic: no request may lower its throughput or reduce its number of devices.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "urllc"
+     ],
+     "kpi_in": [
+      "dl_throughput",
+      "ul_throughput",
+      "active_ues"
+     ],
+     "lowers": true
+    },
+    "fail_if": {
+     "always": true
+    }
+   }
+  },
+  {
+   "id": "P3",
+   "family": "mmtc_limits",
+   "consequence": "reject",
+   "text": "The mMTC slice may never have more than 19 active devices.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "mmtc"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "value_above": 19.0
+    }
+   }
+  },
+  {
+   "id": "P4",
+   "family": "mmtc_limits",
+   "consequence": "reject",
+   "text": "Uplink throughput targets on the mMTC slice may not exceed 36 kbps per device.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "mmtc"
+     ],
+     "kpi_in": [
+      "ul_throughput"
+     ]
+    },
+    "fail_if": {
+     "value_above": 0.036000000000000004
+    }
+   }
+  },
+  {
+   "id": "P5",
+   "family": "embb_fairness",
+   "consequence": "reject",
+   "text": "To keep the network fair, no request may set an eMBB downlink target above 2.6 Mbps per user.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "embb"
+     ],
+     "kpi_in": [
+      "dl_throughput"
+     ]
+    },
+    "fail_if": {
+     "value_above": 2.6
+    }
+   }
+  },
+  {
+   "id": "P6",
+   "family": "embb_fairness",
+   "consequence": "reject",
+   "text": "To keep the network fair, no request may set an eMBB uplink target above 1.1 Mbps per user.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "embb"
+     ],
+     "kpi_in": [
+      "ul_throughput"
+     ]
+    },
+    "fail_if": {
+     "value_above": 1.1
+    }
+   }
+  },
+  {
+   "id": "P7",
+   "family": "approval",
+   "consequence": "review",
+   "text": "Any request that raises a throughput target by more than 50% of its current value needs manual approval.",
+   "formal": {
+    "when": {
+     "kpi_in": [
+      "dl_throughput",
+      "ul_throughput"
+     ],
+     "raises": true
+    },
+    "fail_if": {
+     "change_pct_above": 50
+    }
+   }
+  },
+  {
+   "id": "P8",
+   "family": "approval",
+   "consequence": "review",
+   "text": "Lowering the downlink throughput of any slice by more than 40% of its current value needs manual approval.",
+   "formal": {
+    "when": {
+     "kpi_in": [
+      "dl_throughput"
+     ],
+     "lowers": true
+    },
+    "fail_if": {
+     "drop_pct_above": 40
+    }
+   }
+  },
+  {
+   "id": "P9",
+   "family": "per_request_limits",
+   "consequence": "reject",
+   "text": "No single request may add more than 2 devices to the mMTC slice.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "mmtc"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "change_abs_above": 2.0
+    }
+   }
+  },
+  {
+   "id": "P10",
+   "family": "per_request_limits",
+   "consequence": "reject",
+   "text": "No single request may add more than 7 devices to the URLLC slice.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "urllc"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "change_abs_above": 7.0
+    }
+   }
+  },
+  {
+   "id": "P11",
+   "family": "user_limits",
+   "consequence": "reject",
+   "text": "The eMBB slice may not be set to more than 29 active users.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "embb"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "value_above": 29.0
+    }
+   }
+  },
+  {
+   "id": "P12",
+   "family": "user_limits",
+   "consequence": "reject",
+   "text": "The URLLC slice may not be set to more than 28 devices.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "urllc"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "value_above": 28.0
+    }
+   }
+  },
+  {
+   "id": "P13",
+   "family": "catalogue_minimums",
+   "consequence": "reject",
+   "text": "The service catalogue does not offer eMBB latency targets below 20 ms.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "embb"
+     ],
+     "kpi_in": [
+      "latency"
+     ]
+    },
+    "fail_if": {
+     "value_below": 20
+    }
+   }
+  },
+  {
+   "id": "P14",
+   "family": "catalogue_minimums",
+   "consequence": "reject",
+   "text": "The service catalogue does not offer mMTC latency targets below 100 ms.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "mmtc"
+     ],
+     "kpi_in": [
+      "latency"
+     ]
+    },
+    "fail_if": {
+     "value_below": 100
+    }
+   }
+  },
+  {
+   "id": "P15",
+   "family": "service_floors",
+   "consequence": "reject",
+   "text": "eMBB users must always keep at least 374 kbps of average uplink throughput, so no request may set an eMBB uplink target below 374 kbps.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "embb"
+     ],
+     "kpi_in": [
+      "ul_throughput"
+     ]
+    },
+    "fail_if": {
+     "value_below": 0.374
+    }
+   }
+  },
+  {
+   "id": "P16",
+   "family": "service_floors",
+   "consequence": "reject",
+   "text": "The mMTC slice must always be able to serve at least 9 devices, so no request may cap it below 9 devices.",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "mmtc"
+     ],
+     "kpi_in": [
+      "active_ues"
+     ]
+    },
+    "fail_if": {
+     "value_below": 9.0
+    }
+   }
+  }
+ ],
+ "rules_3gpp": [
+  {
+   "id": "R1",
+   "source": "3GPP TS 23.501, Table 5.7.4-1",
+   "text": "Only standardized 5QI values from 3GPP TS 23.501 Table 5.7.4-1 may be used.",
+   "formal": {
+    "when": {
+     "five_qi_stated": true
+    },
+    "fail_if": {
+     "five_qi_not_standard": true
+    }
+   }
+  },
+  {
+   "id": "R2",
+   "source": "3GPP TS 23.501, Table 5.7.4-1",
+   "text": "The packet delay budget (PDB) of a 5QI is the upper bound on packet delay, so a latency target may not exceed the PDB of the slice's 5QI (5QI 82: 10 ms; 5QI 9: 300 ms).",
+   "formal": {
+    "when": {
+     "kpi_in": [
+      "latency"
+     ]
+    },
+    "fail_if": {
+     "latency_above_pdb": true
+    }
+   }
+  },
+  {
+   "id": "R3",
+   "source": "3GPP TS 23.501, Table 5.7.4-1 (resource types); operator slice mapping",
+   "text": "Traffic on the URLLC slice (SST 2) must use a delay-critical GBR 5QI (82 to 90).",
+   "formal": {
+    "when": {
+     "slice_in": [
+      "urllc"
+     ]
+    },
+    "fail_if": {
+     "five_qi_not_type": "delay_critical_gbr"
+    }
+   }
+  }
+ ],
+ "five_qi": {
+  "note": "Subset of 3GPP TS 23.501 Table 5.7.4-1 used in this project: resource type and packet delay budget (ms). The full table has more values; R1 treats every value listed under 'standard' as valid.",
+  "standard": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   65,
+   66,
+   67,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   76,
+   79,
+   80,
+   82,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90
+  ],
+  "used": {
+   "1": {
+    "type": "gbr",
+    "pdb_ms": 100
+   },
+   "9": {
+    "type": "non_gbr",
+    "pdb_ms": 300
+   },
+   "82": {
+    "type": "delay_critical_gbr",
+    "pdb_ms": 10
+   },
+   "85": {
+    "type": "delay_critical_gbr",
+    "pdb_ms": 5
+   }
+  }
+ },
+ "changes_v0.3": "G2 now follows TS 23.501: the packet delay budget is an upper bound, so a latency target may not exceed the PDB of the slice's 5QI (tighter targets are a capacity question). F2b scaled to 30 kbps per mMTC device. (IDs before the rename to P1-P16 and R1-R3.)",
+ "changes_v0.4": "Numeric thresholds rescaled to the ColO-RAN network (same ratio to each slice's baseline as in v0.3); families, consequences and 3GPP rules unchanged."
+}
